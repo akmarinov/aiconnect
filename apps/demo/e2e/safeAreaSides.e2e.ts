@@ -63,6 +63,24 @@ test.describe('on a phone held sideways', () => {
   }
 });
 
+// A screen up to 640 pixels wide, where the panel and the popup take the whole screen with paddings of their own.
+test.describe('on a small phone held sideways', () => {
+  test.use({ viewport: { width: 600, height: 338 } });
+
+  for (const lang of ['en', 'he']) {
+    for (const { form, opener, layer } of FORMS.filter(({ form }) => form !== 'page')) {
+      test(`the controls of the ${form} that covers the screen stay in the safe area in ${lang}`, async ({ page }) => {
+        await setSides(page, SIDE);
+        await openModule(page, form, opener, lang);
+        expect((await page.locator(layer).boundingBox())!.width).toBe(600);
+        const { left, right } = await sidesOf(page.locator(`${layer} :is(button, textarea, a)`));
+        expect(left).toBeGreaterThanOrEqual(SIDE);
+        expect(right).toBeGreaterThanOrEqual(SIDE);
+      });
+    }
+  }
+});
+
 test('a screen with no unsafe side keeps the panel at the edge and the popup 20 pixels from it', async ({ page }) => {
   await openModule(page, 'panel', '.aic-launcher', 'en');
   expect((await sidesOf(page.locator('.aic-panel'))).right).toBe(0);
