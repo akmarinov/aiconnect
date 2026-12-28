@@ -104,6 +104,10 @@ export const VIEWPORT_HEIGHT = '--aic-viewport-height';
 // The scale past which the visitor pinched the page, above the rounding of a page at its own size.
 const ZOOMED = 1.01;
 
+// The least height, in pixels, that holds a module's header and its question box, about 142 together. The keyboard of
+// a phone held sideways leaves less, 4 pixels in Safari on an iPhone 18 Pro with its tab bar shown.
+const LEAST_VISIBLE = 160;
+
 type LayerStyle = Pick<CSSStyleDeclaration, 'setProperty' | 'removeProperty'>;
 
 export function fitToViewport(style: LayerStyle, viewport: Pick<VisualViewport, 'offsetTop' | 'height'>): void {
@@ -118,7 +122,8 @@ export function releaseViewport(style: LayerStyle): void {
 
 // Keeps the layer on the visual viewport while enabled. The keyboard shrinks the visual viewport and the browser
 // may scroll it, so both events place the layer again. A pinch shrinks it too: a layer `beside` the page then
-// keeps to its own place, so a visitor who zooms in to read it does not see it shrink and move.
+// keeps to its own place, so a visitor who zooms in to read it does not see it shrink and move. It does so too where
+// the part is too short for its header and its question box, so the browser scrolls to the question box.
 export function useViewportFit(layerRef: RefObject<HTMLElement | null>, enabled: boolean, beside: boolean) {
   useEffect(() => {
     const layer = layerRef.current;
@@ -126,7 +131,7 @@ export function useViewportFit(layerRef: RefObject<HTMLElement | null>, enabled:
     if (!enabled || !layer || !viewport) {
       return undefined;
     }
-    const fit = () => (beside && viewport.scale > ZOOMED
+    const fit = () => (beside && (viewport.scale > ZOOMED || viewport.height < LEAST_VISIBLE)
       ? releaseViewport(layer.style) : fitToViewport(layer.style, viewport));
     fit();
     viewport.addEventListener('resize', fit);

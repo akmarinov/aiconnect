@@ -59,6 +59,14 @@
   box-shadow: var(--aic-m-raise);
 }
 
+/* Chromium and Firefox apply `overscroll-behavior: contain` to a box with nothing to scroll too. Set in the page, an
+   empty conversation or a question box of one line would then stop the wheel and hold the page the visitor scrolls
+   past, so both contain their scroll only while they have one (Conversation.tsx and Composer.tsx). The other forms
+   lie over the page, so they keep `contain` as it is. */
+.aic-inline :is(.aic-log, .aic-field-input):not([data-scrolls]) {
+  overscroll-behavior: auto;
+}
+
 /* The panel stretches between its top and its bottom, so a site that lowers its top, under its own header, keeps
    the question box on the screen. */
 .aic-panel {
@@ -82,12 +90,41 @@
   left: 0;
 }
 
-/* The popup stands 74 pixels above the floating button's foot. Where the keyboard leaves less room than the popup
+/* The opening buttons while their chat is open: the launcher is pressed in, and the floating button's mark turns into
+   a close mark. */
+.aic-launcher[aria-expanded='true'] {
+  background: var(--aic-fill, color-mix(in srgb, var(--aic-ink) 7%, var(--aic-surface)));
+  box-shadow: 0 0 0 1px var(--aic-border);
+  transform: none;
+}
+
+.aic-fab-mark,
+.aic-fab-close {
+  transition: opacity 200ms ease, transform 280ms var(--aic-m-ease);
+}
+
+.aic-fab-close {
+  display: grid;
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.6);
+}
+
+.aic-fab[data-open] .aic-fab-mark {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.6);
+}
+
+.aic-fab[data-open] .aic-fab-close {
+  opacity: 1;
+  transform: none;
+}
+
+/* The popup stands 64 pixels above the floating button's foot. Where the keyboard leaves less room than the popup
    and that gap take, the gap gives way first, then the popup's height. */
 .aic-popup {
   --aic-m-visible: var(--aic-viewport-height, 100%);
-  --aic-m-height: min(var(--aic-popup-height), 100dvh - 120px, var(--aic-m-visible));
-  --aic-m-gap: min(max(20px, env(safe-area-inset-bottom)) + 74px, var(--aic-m-visible) - var(--aic-m-height));
+  --aic-m-height: min(var(--aic-popup-height), 100dvh - 110px, var(--aic-m-visible));
+  --aic-m-gap: min(max(20px, env(safe-area-inset-bottom)) + 64px, var(--aic-m-visible) - var(--aic-m-height));
   position: fixed;
   right: 20px;
   bottom: calc(100% - var(--aic-viewport-top, 0px) - var(--aic-m-visible) + var(--aic-m-gap));
@@ -101,6 +138,12 @@
   box-shadow: var(--aic-shadow);
   transform-origin: bottom right;
   animation: aic-pop-in 240ms var(--aic-m-ease);
+}
+
+/* A long question grows the box up to what the keyboard leaves beside the header and the room around the box, 136
+   pixels together, and no lower than one line, so the button that sends it stays above the keyboard. */
+:is(.aic-panel, .aic-popup) .aic-field-input {
+  max-height: min(168px, max(38px, var(--aic-viewport-height, 100dvh) - 136px));
 }
 
 /* :where() keeps the weight of .aic-popup, so the phone rule below, which comes later, still covers the screen in

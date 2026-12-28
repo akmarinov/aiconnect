@@ -2,7 +2,8 @@
 // popup sit beside the page. The keyboard leaves 205 of the screen's 537 pixels visible, at 332 pixels from the top
 // of the page's viewport, as Safari does on an unfolded iPhone Duo. The module keeps its header and its question
 // box in that part, and takes its place again once the keyboard closes. A pinch, which shrinks the visual viewport
-// too, leaves the module in its place, and so does a computer.
+// too, leaves the module in its place, and so does a computer. The keyboard of a phone held sideways leaves a part too
+// short for the module, which then stays in its place, so the browser can scroll to its question box.
 // Playwright opens no keyboard, so the test plays the visual viewport the keyboard leaves.
 
 import { expect, test } from '@playwright/test';
@@ -22,11 +23,11 @@ interface VisiblePart {
   scale?: number;
 }
 
-async function playViewport(page: Page) {
+async function playViewport(page: Page, screen: typeof SCREEN) {
   await page.addInitScript(({ height }) => {
     const viewport = Object.assign(new EventTarget(), { offsetTop: 0, offsetLeft: 0, height, scale: 1 });
     Object.defineProperty(window, 'visualViewport', { value: viewport, configurable: true });
-  }, SCREEN);
+  }, screen);
 }
 
 async function showPart(page: Page, part: VisiblePart) {
@@ -37,8 +38,8 @@ async function showPart(page: Page, part: VisiblePart) {
   }, part);
 }
 
-async function openModule(page: Page, form: string, opener: string) {
-  await playViewport(page);
+async function openModule(page: Page, form: string, opener: string, screen = SCREEN) {
+  await playViewport(page, screen);
   await page.goto(`/?module=${form}`);
   await page.locator(opener).click();
   // The entrance moves the module, so its place is read once the animations ended.
@@ -65,10 +66,35 @@ test.describe('on a touch screen of 951 pixels', () => {
       expect(await module.boundingBox()).toEqual(before);
     });
 
+    test(`the ${form} keeps a long question and its Send button above the keyboard`, async ({ page }) => {
+      await openModule(page, form, opener);
+      await showPart(page, KEYBOARD);
+      const field = page.locator(layer).getByRole('textbox');
+      await field.fill(Array.from({ length: 12 }, (_, line) => `Line ${line}`).join('\n'));
+      const box = (await page.locator(`${layer} .aic-field`).boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual(KEYBOARD.offsetTop + KEYBOARD.height);
+      await expect(field).toHaveCSS('overflow-y', 'auto');
+    });
+
     test(`the ${form} stays in its place when the visitor pinches the page`, async ({ page }) => {
       await openModule(page, form, opener);
       const before = await page.locator(layer).boundingBox();
       await showPart(page, { offsetTop: 120, height: SCREEN.height / 2, scale: 2 });
+      expect(await page.locator(layer).boundingBox()).toEqual(before);
+    });
+  }
+});
+
+// Safari on an iPhone 18 Pro held sideways with its tab bar shown.
+test.describe('on a phone held sideways', () => {
+  const PHONE = { width: 874, height: 292 };
+  test.use({ viewport: PHONE, hasTouch: true, isMobile: true });
+
+  for (const { form, opener, layer } of FORMS) {
+    test(`the ${form} keeps its height when the keyboard leaves 4 pixels visible`, async ({ page }) => {
+      await openModule(page, form, opener, PHONE);
+      const before = await page.locator(layer).boundingBox();
+      await showPart(page, { offsetTop: 138, height: 4 });
       expect(await page.locator(layer).boundingBox()).toEqual(before);
     });
   }
