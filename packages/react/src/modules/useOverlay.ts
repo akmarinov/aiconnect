@@ -130,7 +130,7 @@ export function useOverlay(props: AiOverlayProps, cover: OverlayCover, kept: Kep
   const watched = open && covers && hasCloseWatcher();
   useEscape(open, close, watched, layerRef);
   // The page is held before the focus moves, so the position the lock gives back is the visitor's.
-  useOpenLayer(layerRef, open, { covers, touch });
+  useOpenLayer({ layerRef, fieldRef }, open, { covers, touch });
   useCloseRequest(watched, close);
   useTopLayer(layerRef, open);
   useReopen(kept, covers, setOpen);
